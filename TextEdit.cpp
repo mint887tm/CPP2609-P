@@ -125,3 +125,57 @@ int TextDocument::replaceInLine(int index, const string& from, const string& to)
     }
     return count;
 }
+
+//파일입출력
+// 파일을 한 줄씩 읽어 문서로 불러온다.
+// 실패하면 false를 반환하고, 지금 편집 중인 문서는 그대로 둔다.
+bool TextDocument::loadFromFile(const string& name) {
+    ifstream fin(name);
+    if (!fin.is_open()) {
+        return false;   // 파일이 없거나 열 수 없음
+    }
+
+    vector<string> loaded;   // 끝까지 읽은 뒤에 바꾸기 위해 임시 벡터에 먼저 읽는다.
+    string line;
+    while (getline(fin, line)) {
+        // Windows에서 만든 파일(줄 끝 \r\n)을 다른 운영체제에서 읽을 때 남는 \r을 지운다.
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        loaded.push_back(line);
+    }
+    if (fin.bad()) {
+        return false;   // 읽는 도중 오류가 생김
+    }
+
+    lines = loaded;
+    fileName = name;
+    modified = false;   // 방금 불러온 내용은 파일과 같으므로 '저장됨' 상태
+    return true;
+}
+
+// 현재 문서를 파일에 저장한다. (각 줄 끝에 줄바꿈을 붙여 기록)
+// 실패하면 false를 반환하고, 파일 이름과 수정 여부는 바꾸지 않는다.
+bool TextDocument::saveToFile(const string& name) {
+    ofstream fout(name);
+    if (!fout.is_open()) {
+        return false;   // 폴더가 없거나 쓰기 권한이 없음
+    }
+    for (const string& line : lines) {
+        fout << line << '\n';
+    }
+    fout.close();   // 버퍼에 남은 내용까지 기록하고 파일을 닫는다.
+    if (fout.fail()) {
+        return false;   // 기록하거나 닫는 도중 오류가 생김
+    }
+
+    fileName = name;
+    modified = false;
+    return true;
+}
+
+//같은 이름의 파일이 이미 있는지 확인한다.
+bool fileExists(const string& name) {
+    ifstream fin(name);
+    return fin.is_open();
+}
