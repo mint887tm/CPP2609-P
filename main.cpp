@@ -35,9 +35,9 @@ string readTrimmedLine(const string& prompt) {
     return trim(readLine(prompt));
 }
 
-// 문자열이 0 이상의 정수이면 number에 저장하고 true를 반환한다.
+//문자열이 0이상 정수일때 number저장-true반환
 bool parseNumber(const string& text, int& number) {
-    // 비어 있거나 9자리를 넘으면(int 범위 초과 가능) 잘못된 입력으로 본다.
+    //비어있거나 9를 초과하면 잘못된 입력
     if (text.empty() || text.size() > 9) {
         return false;
     }
@@ -50,7 +50,7 @@ bool parseNumber(const string& text, int& number) {
     return true;
 }
 
-// allowed에 있는 글자(예: "yn") 중 하나를 입력할 때까지 다시 묻는다. (대소문자 구분 없음)
+//allowed에 있는 글자 중 하나를 입력할 때까지 다시 물어봄
 char readChoice(const string& prompt, const string& allowed) {
     while (true) {
         string answer = readTrimmedLine(prompt);
@@ -63,9 +63,8 @@ char readChoice(const string& prompt, const string& allowed) {
         cout << "괄호 안에 있는 글자 중 하나를 입력해 주세요.\n";
     }
 }
-// 줄 번호를 입력받아 벡터 위치(index)로 바꾼다.
-// 사용자에게는 1부터 보이고 벡터는 0부터 세므로, 입력한 번호에서 1을 뺀다.
-// 숫자가 아니거나 1~줄 수 범위를 벗어나면 안내하고 false를 반환한다.
+//줄 번호를 입력받아 벡터 위치로 바꿈
+//숫자가 아니거나 1~줄 수 범위를 벗어나면 false
 bool readLineIndex(const TextDocument& doc, const string& prompt, int& index) {
     int count = doc.getLineCount();
     string input = readTrimmedLine(prompt + " (1~" + to_string(count) + "): ");
@@ -78,34 +77,85 @@ bool readLineIndex(const TextDocument& doc, const string& prompt, int& index) {
     return true;
 }
 
-// 줄 번호(1부터)와 내용을 한 줄 출력한다.   예)    1 | 안녕하세요
+//줄 번호(1부터)와 내용을 한 줄 출력한다
 void printLine(const TextDocument& doc, int index) {
     cout << setw(4) << (index + 1) << " | " << doc.getLine(index) << "\n";
 }
 
-// ============================================================
-// 기능 함수
-// - 문서를 바꾸는 함수는 TextDocument&(참조)로 받아 원본 문서를 수정한다.
-// - 내용을 보여 주기만 하는 함수는 const TextDocument&로 받아 실수로 바꾸지 않게 한다.
-// ============================================================
 
-bool saveFile(TextDocument& doc);   // 아래 confirmSaveChanges()에서 먼저 쓰므로 미리 선언한다.
+//문서를 바꾸는 함수는 참조로 받아 원본 수정
+bool saveFile(TextDocument& doc);   //confirmSaveChanges에서 먼저 쓰므로 미리 선언한다
 
-// 저장하지 않은 변경 내용이 있으면 저장할지 묻는다. (새 문서·파일 열기·종료 전에 호출)
-// 계속 진행해도 되면 true, 취소했거나 저장하지 못했으면 false를 반환한다.
+//저장하지 않은 변경 내용이 있으면 저장할지 묻는다
+//계속 진행해도 되면 true, 취소했거나 저장하지 못했으면 false를 반환
 bool confirmSaveChanges(TextDocument& doc) {
     if (!doc.isModified()) {
-        return true;   // 바뀐 내용이 없으면 묻지 않는다.
+        return true;   //바뀐 내용이 없으면 묻지 않는다.
     }
 
     cout << "저장하지 않은 변경 내용이 있습니다.\n";
     char answer = readChoice("저장할까요? (y: 저장 / n: 저장 안 함 / c: 취소): ", "ync");
     if (answer == 'n') {
-        return true;   // 변경 내용을 버리고 진행한다.
+        return true;   //변경 내용을 버리고 진행한다.
     }
     if (answer == 'y' && saveFile(doc)) {
-        return true;   // 저장에 성공했을 때만 진행한다.
+        return true;   //저장에 성공했을 때만 진행한다.
     }
-    cout << "작업을 취소하고 메뉴로 돌아갑니다.\n";   // 'c'를 골랐거나 저장하지 못한 경우
+    cout << "작업을 취소하고 메뉴로 돌아갑니다.\n";   //'c'를 골랐거나 저장하지 못한 경우
     return false;
+}
+
+//1 새문서
+void createNewDocument(TextDocument& doc) {
+    cout << "\n[새 문서]\n";
+    if (!confirmSaveChanges(doc)) {
+        return;
+    }
+    doc.clear();
+    cout << "새 문서를 만들었습니다. 4번 메뉴로 내용을 입력하세요.\n";
+}
+
+//2 파일열기
+void openFile(TextDocument& doc) {
+    cout << "\n[파일 열기]\n";
+    if (!confirmSaveChanges(doc)) {
+        return;
+    }
+    string name = readTrimmedLine("열 파일 이름 (예: memo.txt): ");
+    if (name.empty()) {
+        cout << "파일 이름을 입력하지 않아 열기를 취소했습니다.\n";
+        return;
+    }
+    if (!doc.loadFromFile(name)) {
+        cout << "'" << name << "' 파일을 열 수 없습니다. 파일 이름과 위치를 확인해 주세요.\n";
+        return;
+    }
+    cout << "'" << name << "' 파일을 열었습니다. (" << doc.getLineCount() << "줄)\n";
+}
+
+//3 전체 내용 보기
+void showContent(const TextDocument& doc) {
+    cout << "\n[전체 내용] " << doc.getDisplayName() << "\n";
+    if (doc.isEmpty()) {
+        cout << "문서에 내용이 없습니다.\n";
+        return;
+    }
+    cout << "----------------------------------------\n";
+    for (int i = 0; i < doc.getLineCount(); i++) {
+        printLine(doc, i);
+    }
+    cout << "----------------------------------------\n";
+    cout << "총 " << doc.getLineCount() << "줄\n";
+}
+
+//4 새 줄 추가(문서 마지막에 한줄만 추가)
+void appendLine(TextDocument& doc) {
+    cout << "\n[새 줄 추가]\n";
+    string text = readLine("추가할 내용: ");   //빈 줄도 문서의 한 줄이므로 그대로 추가
+    doc.addLine(text);
+    if (text.empty()) {
+        cout << doc.getLineCount() << "번 줄에 빈 줄을 추가했습니다.\n";
+    } else {
+        cout << doc.getLineCount() << "번 줄에 추가했습니다.\n";
+    }
 }
