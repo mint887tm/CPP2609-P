@@ -159,3 +159,127 @@ void appendLine(TextDocument& doc) {
         cout << doc.getLineCount() << "번 줄에 추가했습니다.\n";
     }
 }
+//5 줄 수정
+void editLine(TextDocument& doc) {
+    cout << "\n[줄 수정]\n";
+    if (doc.isEmpty()) {
+        cout << "문서에 내용이 없습니다.\n";
+        return;
+    }
+    int index;
+    if (!readLineIndex(doc, "수정할 줄 번호", index)) {
+        return;   // 잘못된 번호면 수정하지 않는다.
+    }
+    cout << "현재 내용: " << doc.getLine(index) << "\n";
+    string text = readLine("새 내용  : ");
+    doc.setLine(index, text);
+    cout << (index + 1) << "번 줄을 수정했습니다.\n";
+}
+
+//6 줄 삭제
+void deleteLine(TextDocument& doc) {
+    cout << "\n[줄 삭제]\n";
+    if (doc.isEmpty()) {
+        cout << "문서에 내용이 없습니다.\n";
+        return;
+    }
+    int index;
+    if (!readLineIndex(doc, "삭제할 줄 번호", index)) {
+        return;   // 잘못된 번호면 삭제하지 않는다.
+    }
+    string removed = doc.getLine(index);   // 지우기 전에 내용을 복사해 둔다.
+    doc.removeLine(index);
+    cout << (index + 1) << "번 줄을 삭제했습니다. (삭제한 내용: " << removed << ")\n";
+}
+
+//7 문자열 검색 (검색어가 포함된 줄 번호와 내용 출력, 대소문자 구분)
+void searchText(const TextDocument& doc) {
+    cout << "\n[문자열 검색]\n";
+    if (doc.isEmpty()) {
+        cout << "문서에 내용이 없습니다.\n";
+        return;
+    }
+    string keyword = readLine("검색어: ");
+    if (keyword.empty()) {
+        cout << "검색어를 입력해 주세요.\n";
+        return;
+    }
+
+    int foundLines = 0;   // 검색어가 들어 있는 줄 수
+    int foundCount = 0;   // 검색어가 나온 전체 횟수
+    for (int i = 0; i < doc.getLineCount(); i++) {
+        int count = doc.countInLine(i, keyword);
+        if (count > 0) {
+            printLine(doc, i);
+            foundLines++;
+            foundCount += count;
+        }
+    }
+
+    if (foundLines == 0) {
+        cout << "검색 결과가 없습니다.\n";
+    } else {
+        cout << "----------------------------------------\n";
+        cout << "검색 결과: " << foundLines << "개 줄, " << foundCount << "곳\n";
+    }
+}
+
+//8 문자열 바꾸기 (문서 전체에서 찾을 문자열을 새 문자열로 바꾼다.)
+void replaceText(TextDocument& doc) {
+    cout << "\n[문자열 바꾸기]\n";
+    if (doc.isEmpty()) {
+        cout << "문서에 내용이 없습니다.\n";
+        return;
+    }
+    string from = readLine("찾을 문자열: ");
+    if (from.empty()) {
+        // 빈 문자열은 모든 위치에서 찾아져 끝없이 바꾸게 되므로 실행을 거부한다.
+        cout << "찾을 문자열이 비어 있어 바꾸기를 실행하지 않습니다.\n";
+        return;
+    }
+    string to = readLine("새 문자열 (비워 두면 찾은 문자열을 지웁니다): ");
+
+    int changedLines = 0;   // 내용이 바뀐 줄 수
+    int changedCount = 0;   // 바꾼 전체 횟수
+    for (int i = 0; i < doc.getLineCount(); i++) {
+        int count = doc.replaceInLine(i, from, to);
+        if (count > 0) {
+            printLine(doc, i);   // 바뀐 줄을 바로 보여 준다.
+            changedLines++;
+            changedCount += count;
+        }
+    }
+
+    if (changedCount == 0) {
+        cout << "검색 결과가 없어 바꾼 내용이 없습니다.\n";
+    } else {
+        cout << "----------------------------------------\n";
+        cout << changedLines << "개 줄에서 " << changedCount << "곳을 바꿨습니다.\n";
+    }
+}
+
+//9 파일 저장 (성공하면 true를 반환한다.)
+bool saveFile(TextDocument& doc) {
+    cout << "\n[파일 저장]\n";
+    string name;
+    if (doc.getFileName().empty()) {
+        name = readTrimmedLine("저장할 파일 이름 (예: memo.txt): ");
+        if (name.empty()) {
+            cout << "파일 이름을 입력하지 않아 저장을 취소했습니다.\n";
+            return false;
+        }
+    } else {
+        // 이미 이름이 있으면 Enter만 눌러 같은 파일에 저장하고, 새 이름을 쓰면 다른 파일로 저장한다.
+        name = readTrimmedLine("저장할 파일 이름 (Enter: " + doc.getFileName() + "): ");
+        if (name.empty()) {
+            name = doc.getFileName();
+        }
+    }
+
+    // 지금 문서가 아닌 다른 파일이 이미 있으면 덮어쓰기 전에 한 번 더 확인한다.
+
+
+    if (!doc.saveToFile(name)) {
+        // 저장에 실패하면 성공했다고 표시하지 않는다.
+    }
+}
